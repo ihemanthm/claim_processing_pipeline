@@ -54,9 +54,10 @@ def create_app() -> FastAPI:
     )
     
     # Trusted Host
+    # Allow all hosts in production (Render, localhost, etc.)
     app.add_middleware(
         TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "*.local"]
+        allowed_hosts=["*"]  # Allow all hosts - CORS is handled separately
     )
     
     # Custom middleware
@@ -66,6 +67,17 @@ def create_app() -> FastAPI:
     # Routes
     from app.api import routes
     app.include_router(routes.router)
+    
+    # Root endpoint (for Render health checks)
+    @app.get("/", tags=["Health"])
+    async def root():
+        """Root endpoint - returns service info"""
+        return {
+            "message": f"{settings.app_name} v{settings.app_version}",
+            "status": "ready",
+            "docs": "/docs",
+            "health": "/health",
+        }
     
     # Health check
     @app.get("/health", tags=["Health"])
